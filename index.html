@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Three Levels of Robotic Reasoning</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        canvas {
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-optimize-contrast;
+            image-rendering: crisp-edges;
+            image-rendering: pixelated;
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-indigo-600 text-white py-6 px-4 shadow-md">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-bold">AI Robotic Reasoning</h1>
+                <p class="text-indigo-200 mt-1">Interactive Food Delivery Experiment (iCar)</p>
+            </div>
+            <div class="bg-indigo-800/50 px-4 py-2 rounded-lg text-sm flex items-center gap-2">
+                <svg class="w-5 h-5 text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span>Orders Received: <strong id="header-orders">A, B, C, D</strong></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-6xl mx-auto w-full p-4 grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+        
+        <!-- Controls & Information Panel -->
+        <div class="lg:col-span-1 flex flex-col gap-4">
+            
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-bold text-slate-700 mb-3 border-b pb-2">1. Manage Orders</h2>
+                <div class="flex gap-2" id="order-toggles">
+                    <button onclick="toggleOrder('A')" id="toggle-A" class="flex-1 py-2 rounded border-2 border-indigo-600 bg-indigo-600 text-white font-bold transition-colors">A</button>
+                    <button onclick="toggleOrder('B')" id="toggle-B" class="flex-1 py-2 rounded border-2 border-indigo-600 bg-indigo-600 text-white font-bold transition-colors">B</button>
+                    <button onclick="toggleOrder('C')" id="toggle-C" class="flex-1 py-2 rounded border-2 border-indigo-600 bg-indigo-600 text-white font-bold transition-colors">C</button>
+                    <button onclick="toggleOrder('D')" id="toggle-D" class="flex-1 py-2 rounded border-2 border-indigo-600 bg-indigo-600 text-white font-bold transition-colors">D</button>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-bold text-slate-700 mb-3 border-b pb-2">2. Select Reasoning Level</h2>
+                
+                <div class="flex flex-col gap-3">
+                    <button onclick="startSimulation('skill')" id="btn-skill" class="group relative flex items-start gap-3 p-3 rounded-lg border-2 border-rose-200 bg-rose-50 hover:bg-rose-100 transition-colors text-left transition-all">
+                        <div class="w-8 h-8 rounded-full bg-rose-500 text-white flex items-center justify-center font-bold shrink-0">1</div>
+                        <div>
+                            <div class="font-bold text-rose-700">Skill-based</div>
+                            <div class="text-xs text-rose-600/80 mt-1 leading-relaxed">Direct & immediate reaction. Delivers one order at a time. Returns Home after every single trip.</div>
+                        </div>
+                    </button>
+
+                    <button onclick="startSimulation('rule')" id="btn-rule" class="group relative flex items-start gap-3 p-3 rounded-lg border-2 border-amber-200 bg-amber-50 hover:bg-amber-100 transition-colors text-left transition-all">
+                        <div class="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold shrink-0">2</div>
+                        <div>
+                            <div class="font-bold text-amber-700">Rule-based</div>
+                            <div class="text-xs text-amber-600/80 mt-1 leading-relaxed">Uses past patterns. Rule: "A&B order together, C&D order together." Groups deliveries.</div>
+                        </div>
+                    </button>
+
+                    <button onclick="startSimulation('knowledge')" id="btn-knowledge" class="group relative flex items-start gap-3 p-3 rounded-lg border-2 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 transition-colors text-left transition-all">
+                        <div class="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold shrink-0">3</div>
+                        <div>
+                            <div class="font-bold text-emerald-700">Knowledge-based</div>
+                            <div class="text-xs text-emerald-600/80 mt-1 leading-relaxed">Uses complete map data. Analyzes current situation to find the absolute shortest optimal path.</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 text-white p-5 rounded-xl shadow-md">
+                <h3 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">Live Telemetry</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <div class="text-xs text-slate-400">Current Task</div>
+                        <div id="stat-task" class="font-bold text-lg text-indigo-300">Idle</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400">Distance</div>
+                        <div class="font-bold text-lg"><span id="stat-distance">0</span> <span class="text-sm font-normal text-slate-400">cm</span></div>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div class="text-xs text-slate-400 mb-1">Path Log</div>
+                    <div id="stat-path" class="text-sm font-mono text-emerald-400 h-16 overflow-y-auto custom-scrollbar bg-slate-900 p-2 rounded border border-slate-700">
+                        Awaiting instructions...
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- Canvas Area -->
+        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <div class="font-semibold text-slate-700 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
+                    Neighborhood Map
+                </div>
+                <button onclick="resetSimulation()" class="text-sm text-slate-500 hover:text-indigo-600 transition-colors font-medium">Reset Map</button>
+            </div>
+            <div class="relative w-full aspect-[4/3] bg-slate-100 flex items-center justify-center p-4">
+                <canvas id="simCanvas" width="800" height="600" class="w-full max-w-full h-auto bg-white rounded-lg shadow-inner border border-slate-200"></canvas>
+                
+                <!-- Overlay for complete state -->
+                <div id="completion-overlay" class="absolute inset-0 bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center opacity-0 pointer-events-none transition-opacity duration-500">
+                    <div class="bg-white p-6 rounded-2xl shadow-xl text-center border border-slate-200 transform translate-y-4 transition-transform duration-500" id="completion-modal">
+                        <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4 text-emerald-500">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-800 mb-2">Deliveries Complete!</h3>
+                        <p class="text-slate-600 mb-4" id="completion-text">Total distance optimized.</p>
+                        <button onclick="hideOverlay()" class="bg-indigo-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-indigo-700 transition-colors">Compare Another</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // UI Elements
+        const statTask = document.getElementById('stat-task');
+        const statDistance = document.getElementById('stat-distance');
+        const statPath = document.getElementById('stat-path');
+        const overlay = document.getElementById('completion-overlay');
+        const completionText = document.getElementById('completion-text');
+        const buttons = {
+            skill: document.getElementById('btn-skill'),
+            rule: document.getElementById('btn-rule'),
+            knowledge: document.getElementById('btn-knowledge')
+        };
+
+        // Constants mapping pixels to "cm" as per the book's approximate values
+        // Skill ~ 309cm, Rule ~ 224cm, Knowledge ~ 174.5cm
+        const PIXEL_TO_CM_RATIO = 0.125; 
+        
+        // Simulation Nodes
+        const nodes = {
+            H: { x: 400, y: 300, label: 'Home', color: '#6366f1', icon: 'H' },
+            A: { x: 200, y: 150, label: 'A', color: '#f59e0b', icon: 'A' },
+            B: { x: 600, y: 150, label: 'B', color: '#f59e0b', icon: 'B' },
+            C: { x: 600, y: 450, label: 'C', color: '#f59e0b', icon: 'C' },
+            D: { x: 200, y: 450, label: 'D', color: '#f59e0b', icon: 'D' }
+        };
+
+        // State
+        let selectedOrders = ['A', 'B', 'C', 'D'];
+        let isAnimating = false;
+        let currentMode = null;
+        let currentPath = [];
+        let robot = { x: 400, y: 300, targetIdx: 0, speed: 4 };
+        let drawnPath = []; // To trace the line
+        let pixelDistance = 0;
+        let animationFrameId = null;
+
+        // Colors mapping
+        const modeColors = {
+            skill: '#e11d48',    // rose-600
+            rule: '#d97706',     // amber-600
+            knowledge: '#059669' // emerald-600
+        };
+
+        function drawGrid() {
+            ctx.strokeStyle = '#f1f5f9';
+            ctx.lineWidth = 2;
+            for(let i=0; i<=800; i+=40) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 600); ctx.stroke();
+                if(i<=600) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(800, i); ctx.stroke(); }
+            }
+        }
+
+        function drawNodes() {
+            // Draw subtle connections
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            
+            // Draw a faint outline of the outer track
+            ctx.beginPath();
+            ctx.moveTo(nodes.A.x, nodes.A.y);
+            ctx.lineTo(nodes.B.x, nodes.B.y);
+            ctx.lineTo(nodes.C.x, nodes.C.y);
+            ctx.lineTo(nodes.D.x, nodes.D.y);
+            ctx.closePath();
+            ctx.stroke();
+
+            // Home connections
+            ['A', 'B', 'C', 'D'].forEach(node => {
+                ctx.beginPath();
+                ctx.moveTo(nodes.H.x, nodes.H.y);
+                ctx.lineTo(nodes[node].x, nodes[node].y);
+                ctx.stroke();
+            });
+            ctx.setLineDash([]);
+
+            // Draw Houses
+            Object.values(nodes).forEach(node => {
+                ctx.beginPath();
+                const isActive = node.label === 'Home' || selectedOrders.includes(node.label);
+                const nodeColor = isActive ? node.color : '#cbd5e1'; // Gray out if no order
+
+                if (node.label === 'Home') {
+                    // Home is a square
+                    ctx.fillStyle = nodeColor;
+                    ctx.roundRect(node.x - 25, node.y - 25, 50, 50, 10);
+                    ctx.fill();
+                    // Home icon
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 20px Inter';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('H', node.x, node.y);
+                } else {
+                    // Houses are circles
+                    ctx.fillStyle = isActive ? 'white' : '#f8fafc';
+                    ctx.strokeStyle = nodeColor;
+                    ctx.lineWidth = 4;
+                    ctx.arc(node.x, node.y, 20, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    
+                    ctx.fillStyle = nodeColor;
+                    ctx.font = 'bold 18px Inter';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(node.icon, node.x, node.y);
+                }
+            });
+        }
+
+        function drawTrails() {
+            if (drawnPath.length < 2) return;
+            
+            ctx.beginPath();
+            ctx.moveTo(drawnPath[0].x, drawnPath[0].y);
+            for (let i = 1; i < drawnPath.length; i++) {
+                ctx.lineTo(drawnPath[i].x, drawnPath[i].y);
+            }
+            
+            ctx.strokeStyle = modeColors[currentMode] + '88'; // Add transparency
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+        }
+
+        function drawRobot() {
+            if (!currentMode) return;
+            
+            ctx.shadowColor = 'rgba(0,0,0,0.2)';
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetY = 4;
+
+            ctx.fillStyle = modeColors[currentMode];
+            ctx.beginPath();
+            ctx.arc(robot.x, robot.y, 14, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.shadowColor = 'transparent';
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
+
+            // Small inner dot
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(robot.x, robot.y, 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function updateSimulation() {
+            if (!isAnimating || robot.targetIdx >= currentPath.length) {
+                if (isAnimating) finishSimulation();
+                return;
+            }
+
+            const targetNodeKey = currentPath[robot.targetIdx];
+            const targetNode = nodes[targetNodeKey];
+
+            const dx = targetNode.x - robot.x;
+            const dy = targetNode.y - robot.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist < robot.speed) {
+                // Arrived at node
+                robot.x = targetNode.x;
+                robot.y = targetNode.y;
+                drawnPath.push({x: robot.x, y: robot.y});
+                
+                // Add to path log if not the first node
+                if (robot.targetIdx > 0) {
+                    statPath.innerHTML += ` -> <span class="text-white">${targetNodeKey}</span>`;
+                    statPath.scrollTop = statPath.scrollHeight;
+                }
+
+                robot.targetIdx++;
+                
+                // Simulate picking up/dropping off pause slightly
+                if (robot.targetIdx < currentPath.length) {
+                    isAnimating = false;
+                    setTimeout(() => {
+                        isAnimating = true;
+                        animationFrameId = requestAnimationFrame(loop);
+                    }, 200);
+                    return; // Pause the loop momentarily
+                }
+            } else {
+                // Move towards node
+                robot.x += (dx / dist) * robot.speed;
+                robot.y += (dy / dist) * robot.speed;
+                
+                // Record trail
+                drawnPath[drawnPath.length - 1] = {x: robot.x, y: robot.y};
+                
+                // Update distance metric
+                pixelDistance += robot.speed;
+                const cmDist = (pixelDistance * PIXEL_TO_CM_RATIO).toFixed(1);
+                statDistance.innerText = cmDist;
+            }
+        }
+
+        function loop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrid();
+            drawTrails();
+            drawNodes();
+            drawRobot();
+            updateSimulation();
+            
+            if (isAnimating) {
+                animationFrameId = requestAnimationFrame(loop);
+            }
+        }
+
+        function highlightButton(mode) {
+            Object.keys(buttons).forEach(key => {
+                const btn = buttons[key];
+                if (key === mode) {
+                    btn.classList.add('ring-4', 'ring-offset-2');
+                    if (mode === 'skill') btn.classList.add('ring-rose-300');
+                    if (mode === 'rule') btn.classList.add('ring-amber-300');
+                    if (mode === 'knowledge') btn.classList.add('ring-emerald-300');
+                } else {
+                    btn.classList.remove('ring-4', 'ring-offset-2', 'ring-rose-300', 'ring-amber-300', 'ring-emerald-300');
+                    btn.classList.add('opacity-60');
+                }
+            });
+        }
+
+        function getOptimalPath(orders) {
+            if (orders.length === 0) return ['H'];
+            if (orders.length === 1) return ['H', orders[0], 'H'];
+
+            // Generate all possible route permutations
+            const getPermutations = arr => {
+                if (arr.length <= 1) return [arr];
+                let perms = [];
+                for (let i = 0; i < arr.length; i++) {
+                    let rest = getPermutations(arr.slice(0, i).concat(arr.slice(i + 1)));
+                    for (let p of rest) perms.push([arr[i], ...p]);
+                }
+                return perms;
+            };
+
+            const perms = getPermutations(orders);
+            let shortestDist = Infinity;
+            let bestPath = [];
+
+            // Calculate exact physical distance for every permutation
+            perms.forEach(perm => {
+                let path = ['H', ...perm, 'H'];
+                let dist = 0;
+                for (let i = 0; i < path.length - 1; i++) {
+                    let n1 = nodes[path[i]];
+                    let n2 = nodes[path[i+1]];
+                    dist += Math.sqrt(Math.pow(n2.x - n1.x, 2) + Math.pow(n2.y - n1.y, 2));
+                }
+                if (dist < shortestDist) {
+                    shortestDist = dist;
+                    bestPath = path;
+                }
+            });
+
+            return bestPath;
+        }
+
+        function generatePaths() {
+            if (selectedOrders.length === 0) return { skill: [], rule: [], knowledge: [] };
+
+            // 1. Skill-based: Direct out and back for each selected node
+            let skillPath = ['H'];
+            selectedOrders.forEach(o => {
+                skillPath.push(o, 'H');
+            });
+
+            // 2. Rule-based: Group A&B, group C&D
+            let rulePath = ['H'];
+            if (selectedOrders.includes('A') || selectedOrders.includes('B')) {
+                if (selectedOrders.includes('A')) rulePath.push('A');
+                if (selectedOrders.includes('B')) rulePath.push('B');
+                rulePath.push('H');
+            }
+            if (selectedOrders.includes('C') || selectedOrders.includes('D')) {
+                if (selectedOrders.includes('D')) rulePath.push('D'); // Swap for better visual flow
+                if (selectedOrders.includes('C')) rulePath.push('C');
+                rulePath.push('H');
+            }
+
+            // 3. Knowledge-based: Dynamically calculate absolute shortest route (TSP)
+            let knowledgePath = getOptimalPath(selectedOrders);
+
+            return { skill: skillPath, rule: rulePath, knowledge: knowledgePath };
+        }
+
+        function toggleOrder(order) {
+            const index = selectedOrders.indexOf(order);
+            if (index > -1) {
+                if (selectedOrders.length <= 1) return; // Prevent deselecting all
+                selectedOrders.splice(index, 1);
+            } else {
+                selectedOrders.push(order);
+                selectedOrders.sort();
+            }
+            
+            // Update UI
+            document.getElementById('header-orders').innerText = selectedOrders.join(', ');
+            ['A', 'B', 'C', 'D'].forEach(o => {
+                const btn = document.getElementById(`toggle-${o}`);
+                if (selectedOrders.includes(o)) {
+                    btn.className = "flex-1 py-2 rounded border-2 border-indigo-600 bg-indigo-600 text-white font-bold transition-colors";
+                } else {
+                    btn.className = "flex-1 py-2 rounded border-2 border-slate-200 bg-white text-slate-500 font-bold hover:bg-slate-50 transition-colors";
+                }
+            });
+
+            resetSimulation();
+        }
+
+        function startSimulation(mode) {
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            hideOverlay();
+
+            const dynamicPaths = generatePaths();
+            currentMode = mode;
+            currentPath = dynamicPaths[mode];
+            
+            if (!currentPath || currentPath.length <= 1) return;
+
+            robot = { x: nodes.H.x, y: nodes.H.y, targetIdx: 1, speed: 6 }; // Target idx 1 because idx 0 is start (Home)
+            drawnPath = [{x: robot.x, y: robot.y}, {x: robot.x, y: robot.y}];
+            pixelDistance = 0;
+            isAnimating = true;
+            
+            highlightButton(mode);
+
+            // UI Updates
+            const modeNames = { skill: 'Skill-based', rule: 'Rule-based', knowledge: 'Knowledge-based' };
+            statTask.innerText = modeNames[mode] + " Running";
+            statTask.className = `font-bold text-lg text-${mode==='skill'?'rose':mode==='rule'?'amber':'emerald'}-400`;
+            statDistance.innerText = "0";
+            statPath.innerHTML = `<span class="text-white">H</span>`;
+
+            loop();
+        }
+
+        function finishSimulation() {
+            isAnimating = false;
+            statTask.innerText = "Task Complete!";
+            statTask.classList.remove('text-rose-400', 'text-amber-400');
+            statTask.classList.add('text-indigo-300');
+            
+            const cmDist = (pixelDistance * PIXEL_TO_CM_RATIO).toFixed(1);
+            
+            // Explain why this distance happened dynamically
+            let explanation = "";
+            if (selectedOrders.length === 1) {
+                explanation = `Distance: ${cmDist} cm. With only 1 order, all reasoning levels perform identically.`;
+            } else {
+                if(currentMode === 'skill') explanation = `Distance: ${cmDist} cm. The iCar didn't plan ahead and returned Home after every single delivery.`;
+                else if(currentMode === 'rule') explanation = `Distance: ${cmDist} cm. The iCar grouped orders based on patterns, saving some travel time.`;
+                else if(currentMode === 'knowledge') explanation = `Optimal Distance: ${cmDist} cm! The AI mapped all points and computed the perfect optimal path.`;
+            }
+
+            completionText.innerText = explanation;
+            
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+            const modal = document.getElementById('completion-modal');
+            modal.classList.remove('translate-y-4');
+        }
+
+        function hideOverlay() {
+            overlay.classList.add('opacity-0', 'pointer-events-none');
+            const modal = document.getElementById('completion-modal');
+            modal.classList.add('translate-y-4');
+        }
+
+        function resetSimulation() {
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            hideOverlay();
+            isAnimating = false;
+            currentMode = null;
+            drawnPath = [];
+            robot = { x: nodes.H.x, y: nodes.H.y, targetIdx: 0, speed: 6 };
+            pixelDistance = 0;
+            
+            Object.values(buttons).forEach(btn => {
+                btn.classList.remove('ring-4', 'ring-offset-2', 'ring-rose-300', 'ring-amber-300', 'ring-emerald-300', 'opacity-60');
+            });
+
+            statTask.innerText = "Idle";
+            statTask.className = "font-bold text-lg text-indigo-300";
+            statDistance.innerText = "0";
+            statPath.innerHTML = "Awaiting instructions...";
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrid();
+            drawNodes();
+        }
+
+        // Initial render
+        resetSimulation();
+    </script>
+</body>
+</html>
